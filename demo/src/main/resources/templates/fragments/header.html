@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+</head>
+<body>
+<header th:fragment="header" class="app-header">
+    <div class="header-container">
+        <div class="header-left">
+            <button class="menu-toggle-btn" onclick="toggleSessionSidebar()" title="대화 목록">
+                <span class="menu-icon">&#9776;</span>
+            </button>
+        </div>
+        <div class="header-center">
+            <h1>내가 만드는 나만의 AI 에이전트</h1>
+        </div>
+        <div class="header-right">
+            <span class="username" sec:authentication="name">사용자</span>
+            <form th:action="@{/logout}" method="post" class="logout-form"
+                  onsubmit="return confirm('로그아웃 하시겠습니까?');">
+                <button type="submit" class="logout-btn">로그아웃</button>
+            </form>
+        </div>
+    </div>
+</header>
+</body>
+</html>

@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}"/>
+    <title>LLM 모델 관리 - DocChat</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+    <th:block th:replace="~{fragments/header :: header}"></th:block>
+
+    <main class="admin-container">
+        <div class="admin-header">
+            <h1 class="admin-title">LLM 모델 관리</h1>
+            <button class="btn btn-primary" onclick="openCreateModal()">+ 새 모델 추가</button>
+        </div>
+
+        <div class="admin-content">
+            <table class="admin-table" id="llm-models-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>이름</th>
+                        <th>타입</th>
+                        <th>제공자/엔진</th>
+                        <th>API Key</th>
+                        <th>모델 경로</th>
+                        <th>활성화</th>
+                        <th>생성일</th>
+                        <th>작업</th>
+                    </tr>
+                </thead>
+                <tbody id="llm-models-tbody">
+                </tbody>
+            </table>
+
+            <div id="empty-message" class="empty-message hidden">
+                등록된 LLM 모델이 없습니다.
+            </div>
+        </div>
+    </main>
+
+    <!-- 생성/수정 모달 -->
+    <div id="llm-model-modal" class="modal hidden">
+        <div class="modal-overlay" onclick="closeModal()"></div>
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modal-title">LLM 모델 추가</h3>
+                <button class="modal-close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="llm-model-form">
+                    <input type="hidden" id="model-id">
+
+                    <div class="form-group">
+                        <label for="model-type" class="form-label">모델 타입 *</label>
+                        <select id="model-type" class="form-select" required onchange="onModelTypeChange()">
+                            <option value="">선택하세요</option>
+                            <option value="EXTERNAL">EXTERNAL (외부 API)</option>
+                            <option value="LOCAL">LOCAL (로컬 모델)</option>
+                        </select>
+                    </div>
+
+                    <!-- ===== EXTERNAL 전용 ===== -->
+                    <div id="external-fields" style="display:none;">
+                        <div class="form-group">
+                            <label for="model-name" class="form-label">모델 이름 *</label>
+                            <input type="text" id="model-name" class="form-input" placeholder="예: gpt-4o, claude-3-5-sonnet">
+                            <small class="form-hint">API에서 사용하는 모델 ID를 정확히 입력하세요</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="model-provider" class="form-label">제공자 *</label>
+                            <select id="model-provider" class="form-select">
+                                <option value="">선택하세요</option>
+                                <option value="OpenAI">OpenAI</option>
+                                <option value="Anthropic">Anthropic</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="model-api-key" class="form-label">API Key *</label>
+                            <input type="password" id="model-api-key" class="form-input" placeholder="sk-... 또는 api key 입력">
+                            <small class="form-hint">외부 API 호출에 필요한 인증 키</small>
+                        </div>
+                    </div>
+
+                    <!-- ===== LOCAL 전용 ===== -->
+                    <div id="local-fields" style="display:none;">
+                        <div class="form-group">
+                            <label for="local-model-name" class="form-label">모델 이름 *</label>
+                            <input type="text" id="local-model-name" class="form-input" placeholder="예: gemma-3-12b-it-Q4_0">
+                            <small class="form-hint">표시될 모델 이름 (자유롭게 입력)</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="model-path" class="form-label">GGUF 모델 파일 *</label>
+                            <div class="file-path-input-group">
+                                <input type="text" id="model-path" class="form-input" placeholder="모델 파일을 선택하세요" readonly>
+                                <button type="button" class="btn btn-browse" onclick="openFileBrowser()">찾아보기</button>
+                            </div>
+                            <small class="form-hint">GGUF, bin, safetensors 등 로컬 모델 파일 경로</small>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="ollama-run-status" id="ollama-run-status">
+                                <span class="ollama-run-icon" id="ollama-run-icon">●</span>
+                                <span id="ollama-run-text">Ollama 상태 확인 중...</span>
+                                <button type="button" class="btn btn-ollama-start" id="btn-ollama-toggle" onclick="toggleOllamaServer()" style="display:none;">서버 실행</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="local-info-box">
+                                <p><strong>사전 준비:</strong> <a href="https://ollama.com" target="_blank" style="color:#4a90d9;">ollama.com</a>에서 Ollama가 설치되어 있어야 합니다</p>
+                                <p class="form-hint" style="margin-top:6px;">
+                                    GGUF 파일을 선택하면 Ollama에 <strong>자동 등록</strong>됩니다
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-top: 10px;">
+                        <label class="form-label">활성화 상태</label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="model-active" checked>
+                            <span>활성화</span>
+                        </label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="btn-modal-cancel" onclick="closeModal()">취소</button>
+                <button class="btn btn-primary" id="btn-modal-save" onclick="saveModel()">저장</button>
+            </div>
+
+            <!-- 저장 중 로딩 오버레이 -->
+            <div id="save-loading-overlay" class="save-loading-overlay hidden">
+                <div class="save-loading-content">
+                    <div class="save-loading-spinner"></div>
+                    <p class="save-loading-text">모델 저장 중...</p>
+                    <p class="save-loading-sub" id="save-loading-sub">Ollama에 모델을 등록하고 있습니다. 잠시 기다려주세요.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 삭제 확인 모달 -->
+    <div id="delete-modal" class="modal hidden">
+        <div class="modal-overlay" onclick="closeDeleteModal()"></div>
+        <div class="modal-container modal-small">
+            <div class="modal-header">
+                <h3 class="modal-title">삭제 확인</h3>
+                <button class="modal-close-btn" onclick="closeDeleteModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>정말로 이 LLM 모델을 삭제하시겠습니까?</p>
+                <p class="delete-model-name" id="delete-model-name"></p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeDeleteModal()">취소</button>
+                <button class="btn btn-danger" onclick="confirmDelete()">삭제</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 파일 브라우저 모달 -->
+    <div id="file-browser-modal" class="modal hidden">
+        <div class="modal-overlay" onclick="closeFileBrowser()"></div>
+        <div class="modal-container modal-large">
+            <div class="modal-header">
+                <h3 class="modal-title">모델 파일 선택</h3>
+                <button class="modal-close-btn" onclick="closeFileBrowser()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="file-browser-nav">
+                    <button class="btn btn-sm btn-secondary" onclick="navigateUp()" id="btn-nav-up">&#x2B06; 상위 폴더</button>
+                    <div class="file-browser-path" id="current-path-display">/</div>
+                </div>
+                <div class="file-browser-list" id="file-browser-list">
+                    <div class="file-browser-loading">불러오는 중...</div>
+                </div>
+                <div class="file-browser-selected hidden" id="selected-file-info">
+                    <span class="selected-label">선택된 파일:</span>
+                    <span class="selected-path" id="selected-file-path"></span>
+                    <span class="selected-size" id="selected-file-size"></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeFileBrowser()">취소</button>
+                <button class="btn btn-primary" onclick="confirmFileSelection()" id="btn-confirm-file" disabled>선택</button>
+            </div>
+        </div>
+    </div>
+
+    <th:block th:replace="~{fragments/footer :: footer}"></th:block>
+
+    <script>
+        const API_BASE = '/api/admin/llm-models';
+        const FILE_BROWSER_API = '/api/admin/file-browser';
+        let deleteTargetId = null;
+        let selectedFilePath = null;
+        let currentBrowserPath = null;
+        let parentBrowserPath = null;
+
+        document.addEventListener('DOMContentLoaded', loadModels);
+
+        // ========== 모델 타입 전환 ==========
+        function onModelTypeChange() {
+            const modelType = document.getElementById('model-type').value;
+            const externalFields = document.getElementById('external-fields');
+            const localFields = document.getElementById('local-fields');
+
+            if (modelType === 'LOCAL') {
+                externalFields.style.display = 'none';
+                localFields.style.display = 'block';
+                checkOllamaStatus();
+            } else if (modelType === 'EXTERNAL') {
+                externalFields.style.display = 'block';
+                localFields.style.display = 'none';
+            } else {
+                externalFields.style.display = 'none';
+                localFields.style.display = 'none';
+            }
+        }
+
+        // ========== 모델 CRUD ==========
+        async function loadModels() {
+            try {
+                const response = await fetch(API_BASE);
+                const models = await response.json();
+                renderModels(models);
+            } catch (error) {
+                console.error('Failed to load models:', error);
+                alert('모델 목록을 불러오는데 실패했습니다.');
+            }
+        }
+
+        function renderModels(models) {
+            const tbody = document.getElementById('llm-models-tbody');
+            const emptyMessage = document.getElementById('empty-message');
+            const table = document.getElementById('llm-models-table');
+
+            if (models.length === 0) {
+                table.classList.add('hidden');
+                emptyMessage.classList.remove('hidden');
+                return;
+            }
+
+            table.classList.remove('hidden');
+            emptyMessage.classList.add('hidden');
+
+            tbody.innerHTML = models.map(model => `
+                <tr>
+                    <td>${model.id}</td>
+                    <td>${escapeHtml(model.name)}</td>
+                    <td><span class="badge badge-${model.modelType.toLowerCase()}">${model.modelType}</span></td>
+                    <td>${escapeHtml(model.provider)}</td>
+                    <td>${model.apiKey ? maskApiKey(model.apiKey) : '-'}</td>
+                    <td class="model-path-cell" title="${model.modelPath ? escapeHtml(model.modelPath) : ''}">
+                        ${model.modelPath ? escapeHtml(model.modelPath) : '-'}
+                        ${model.ollamaModelName ? '<br><span class="ollama-status registered">Ollama: ' + escapeHtml(model.ollamaModelName) + '</span>' : (model.modelType === 'LOCAL' ? '<br><span class="ollama-status unregistered">Ollama 미등록</span>' : '')}
+                    </td>
+                    <td><span class="status-badge ${model.isActive ? 'active' : 'inactive'}">${model.isActive ? '활성' : '비활성'}</span></td>
+                    <td>${formatDate(model.createdAt)}</td>
+                    <td class="action-buttons">
+                        <button class="btn-icon btn-edit" onclick="openEditModal(${model.id})" title="수정">&#x270F;&#xFE0F;</button>
+                        <button class="btn-icon btn-delete" onclick="openDeleteModal(${model.id}, '${escapeHtml(model.name)}')" title="삭제">&#x1F5D1;&#xFE0F;</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openCreateModal() {
+            document.getElementById('modal-title').textContent = 'LLM 모델 추가';
+            document.getElementById('llm-model-form').reset();
+            document.getElementById('model-id').value = '';
+            document.getElementById('model-active').checked = true;
+            document.getElementById('model-path').value = '';
+            document.getElementById('external-fields').style.display = 'none';
+            document.getElementById('local-fields').style.display = 'none';
+            document.getElementById('llm-model-modal').classList.remove('hidden');
+        }
+
+        async function openEditModal(id) {
+            try {
+                const response = await fetch(`${API_BASE}/${id}`);
+                const model = await response.json();
+
+                document.getElementById('modal-title').textContent = 'LLM 모델 수정';
+                document.getElementById('model-id').value = model.id;
+                document.getElementById('model-type').value = model.modelType;
+                document.getElementById('model-active').checked = model.isActive;
+
+                if (model.modelType === 'LOCAL') {
+                    document.getElementById('external-fields').style.display = 'none';
+                    document.getElementById('local-fields').style.display = 'block';
+                    document.getElementById('local-model-name').value = model.name || '';
+                    document.getElementById('model-path').value = model.modelPath || '';
+                    // EXTERNAL 필드 초기화
+                    document.getElementById('model-name').value = '';
+                    document.getElementById('model-provider').value = '';
+                    document.getElementById('model-api-key').value = '';
+                    // Ollama 상태 확인
+                    checkOllamaStatus();
+                } else {
+                    document.getElementById('external-fields').style.display = 'block';
+                    document.getElementById('local-fields').style.display = 'none';
+                    document.getElementById('model-name').value = model.name;
+                    document.getElementById('model-provider').value = model.provider;
+                    document.getElementById('model-api-key').value = model.apiKey || '';
+                    // LOCAL 필드 초기화
+                    document.getElementById('local-model-name').value = '';
+                    document.getElementById('model-path').value = '';
+                }
+
+                document.getElementById('llm-model-modal').classList.remove('hidden');
+            } catch (error) {
+                console.error('Failed to load model:', error);
+                alert('모델 정보를 불러오는데 실패했습니다.');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('llm-model-modal').classList.add('hidden');
+        }
+
+        async function saveModel() {
+            const id = document.getElementById('model-id').value;
+            const modelType = document.getElementById('model-type').value;
+
+            if (!modelType) {
+                alert('모델 타입을 선택해주세요.');
+                return;
+            }
+
+            let data;
+            if (modelType === 'LOCAL') {
+                const localName = document.getElementById('local-model-name').value.trim();
+                const modelPath = document.getElementById('model-path').value.trim();
+
+                if (!localName) {
+                    alert('모델 이름을 입력해주세요.');
+                    return;
+                }
+                if (!modelPath) {
+                    alert('모델 파일을 선택해주세요.');
+                    return;
+                }
+
+                data = {
+                    name: localName,
+                    modelType: 'LOCAL',
+                    provider: 'Ollama',
+                    apiKey: null,
+                    modelPath: modelPath,
+                    isActive: document.getElementById('model-active').checked
+                };
+            } else {
+                const name = document.getElementById('model-name').value.trim();
+                const provider = document.getElementById('model-provider').value;
+                const apiKey = document.getElementById('model-api-key').value.trim();
+
+                if (!name) {
+                    alert('모델 이름을 입력해주세요.');
+                    return;
+                }
+                if (!provider) {
+                    alert('제공자를 선택해주세요.');
+                    return;
+                }
+                if (!apiKey) {
+                    alert('API Key를 입력해주세요.');
+                    return;
+                }
+
+                data = {
+                    name: name,
+                    modelType: 'EXTERNAL',
+                    provider: provider,
+                    apiKey: apiKey,
+                    modelPath: null,
+                    isActive: document.getElementById('model-active').checked
+                };
+            }
+
+            // 로딩 오버레이 표시
+            const overlay = document.getElementById('save-loading-overlay');
+            const subText = document.getElementById('save-loading-sub');
+            const saveBtn = document.getElementById('btn-modal-save');
+            const cancelBtn = document.getElementById('btn-modal-cancel');
+
+            if (modelType === 'LOCAL') {
+                subText.textContent = 'Ollama에 모델을 등록하고 있습니다. 모델 크기에 따라 1~2분 소요될 수 있습니다.';
+            } else {
+                subText.textContent = '모델 정보를 저장하고 있습니다.';
+            }
+
+            overlay.classList.remove('hidden');
+            saveBtn.disabled = true;
+            cancelBtn.disabled = true;
+
+            try {
+                const url = id ? `${API_BASE}/${id}` : API_BASE;
+                const method = id ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || '저장에 실패했습니다.');
+                }
+
+                overlay.classList.add('hidden');
+                closeModal();
+                loadModels();
+                alert(id ? '모델이 수정되었습니다.' : '모델이 추가되었습니다.');
+            } catch (error) {
+                console.error('Failed to save model:', error);
+                overlay.classList.add('hidden');
+                alert(error.message || '저장에 실패했습니다.');
+            } finally {
+                saveBtn.disabled = false;
+                cancelBtn.disabled = false;
+            }
+        }
+
+        // ========== 삭제 ==========
+        function openDeleteModal(id, name) {
+            deleteTargetId = id;
+            document.getElementById('delete-model-name').textContent = name;
+            document.getElementById('delete-modal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            deleteTargetId = null;
+            document.getElementById('delete-modal').classList.add('hidden');
+        }
+
+        async function confirmDelete() {
+            if (!deleteTargetId) return;
+
+            // 삭제 버튼 로딩 표시
+            const deleteBtn = document.querySelector('#delete-modal .btn-danger');
+            const deleteCancelBtn = document.querySelector('#delete-modal .btn-secondary');
+            const origText = deleteBtn.textContent;
+            deleteBtn.textContent = '삭제 중...';
+            deleteBtn.disabled = true;
+            deleteCancelBtn.disabled = true;
+
+            try {
+                const response = await fetch(`${API_BASE}/${deleteTargetId}`, { method: 'DELETE' });
+                if (!response.ok) throw new Error('삭제에 실패했습니다.');
+                closeDeleteModal();
+                loadModels();
+                alert('모델이 삭제되었습니다. (Ollama 모델도 함께 제거됨)');
+            } catch (error) {
+                console.error('Failed to delete model:', error);
+                alert(error.message || '삭제에 실패했습니다.');
+            } finally {
+                deleteBtn.textContent = origText;
+                deleteBtn.disabled = false;
+                deleteCancelBtn.disabled = false;
+            }
+        }
+
+        // ========== 파일 브라우저 ==========
+        function openFileBrowser() {
+            selectedFilePath = null;
+            document.getElementById('btn-confirm-file').disabled = true;
+            document.getElementById('selected-file-info').classList.add('hidden');
+            document.getElementById('file-browser-modal').classList.remove('hidden');
+            browseDirectory(null);
+        }
+
+        function closeFileBrowser() {
+            document.getElementById('file-browser-modal').classList.add('hidden');
+        }
+
+        async function browseDirectory(path) {
+            const listEl = document.getElementById('file-browser-list');
+            listEl.innerHTML = '<div class="file-browser-loading">불러오는 중...</div>';
+
+            try {
+                let url = FILE_BROWSER_API;
+                if (path) url += '?path=' + encodeURIComponent(path);
+
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('디렉토리를 불러올 수 없습니다');
+                const data = await response.json();
+
+                currentBrowserPath = data.currentPath;
+                parentBrowserPath = data.parentPath;
+                document.getElementById('current-path-display').textContent = data.currentPath;
+                document.getElementById('btn-nav-up').disabled = !data.parentPath;
+
+                renderFileList(data.items);
+            } catch (error) {
+                console.error('파일 탐색 실패:', error);
+                listEl.innerHTML = '<div class="file-browser-error">디렉토리를 불러올 수 없습니다.</div>';
+            }
+        }
+
+        function renderFileList(items) {
+            const listEl = document.getElementById('file-browser-list');
+
+            if (!items || items.length === 0) {
+                listEl.innerHTML = '<div class="file-browser-empty">이 디렉토리에 모델 파일이 없습니다.</div>';
+                return;
+            }
+
+            listEl.innerHTML = items.map(item => {
+                if (item.directory) {
+                    return `
+                        <div class="file-item file-item-dir" ondblclick="browseDirectory('${escapeAttr(item.path)}')">
+                            <span class="file-icon">&#x1F4C1;</span>
+                            <span class="file-name">${escapeHtml(item.name)}</span>
+                            <span class="file-size">-</span>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="file-item file-item-model ${selectedFilePath === item.path ? 'selected' : ''}"
+                             onclick="selectFile('${escapeAttr(item.path)}', '${escapeHtml(item.name)}', '${item.sizeFormatted}')">
+                            <span class="file-icon">&#x1F9E0;</span>
+                            <span class="file-name">${escapeHtml(item.name)}</span>
+                            <span class="file-size">${item.sizeFormatted}</span>
+                        </div>
+                    `;
+                }
+            }).join('');
+        }
+
+        function selectFile(path, name, size) {
+            selectedFilePath = path;
+            document.getElementById('btn-confirm-file').disabled = false;
+            document.getElementById('selected-file-info').classList.remove('hidden');
+            document.getElementById('selected-file-path').textContent = name;
+            document.getElementById('selected-file-size').textContent = '(' + size + ')';
+
+            document.querySelectorAll('.file-item-model').forEach(el => el.classList.remove('selected'));
+            event.currentTarget.classList.add('selected');
+        }
+
+        function navigateUp() {
+            if (parentBrowserPath) browseDirectory(parentBrowserPath);
+        }
+
+        function confirmFileSelection() {
+            if (selectedFilePath) {
+                document.getElementById('model-path').value = selectedFilePath;
+
+                // 파일 이름에서 모델 이름 자동 추출 (확장자 제거)
+                const localNameInput = document.getElementById('local-model-name');
+                if (!localNameInput.value) {
+                    const fileName = selectedFilePath.split('/').pop().split('\\').pop();
+                    const nameWithoutExt = fileName.replace(/\.(gguf|bin|safetensors|pt|pth|onnx|ggml|model|llamafile)$/i, '');
+                    localNameInput.value = nameWithoutExt;
+                }
+
+                closeFileBrowser();
+            }
+        }
+
+        // ========== 유틸 ==========
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function escapeAttr(text) {
+            if (!text) return '';
+            return text.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        }
+
+        function maskApiKey(key) {
+            if (!key) return '-';
+            if (key.length <= 8) return '••••••••';
+            return key.substring(0, 4) + '••••••••' + key.substring(key.length - 4);
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' });
+        }
+
+        // ========== Ollama 상태 확인 ==========
+        let ollamaRunning = false;
+
+        function checkOllamaStatus() {
+            const icon = document.getElementById('ollama-run-icon');
+            const text = document.getElementById('ollama-run-text');
+            const box = document.getElementById('ollama-run-status');
+            const btn = document.getElementById('btn-ollama-toggle');
+            if (!icon || !text) return;
+
+            icon.textContent = '●';
+            icon.className = 'ollama-run-icon checking';
+            text.textContent = '상태 확인 중...';
+            box.className = 'ollama-run-status checking';
+            btn.style.display = 'none';
+
+            fetch('/api/admin/file-browser/ollama-status')
+                .then(response => response.json())
+                .then(data => {
+                    ollamaRunning = data.running;
+                    if (data.running) {
+                        icon.className = 'ollama-run-icon running';
+                        text.textContent = 'Ollama 실행 중';
+                        box.className = 'ollama-run-status running';
+                        btn.textContent = '서버 끄기';
+                        btn.className = 'btn btn-ollama-stop';
+                    } else {
+                        icon.className = 'ollama-run-icon stopped';
+                        text.textContent = 'Ollama 꺼져 있음';
+                        box.className = 'ollama-run-status stopped';
+                        btn.textContent = '서버 실행';
+                        btn.className = 'btn btn-ollama-start';
+                    }
+                    btn.style.display = 'inline-block';
+                    btn.disabled = false;
+                })
+                .catch(() => {
+                    icon.className = 'ollama-run-icon stopped';
+                    text.textContent = 'Ollama 상태 확인 불가';
+                    box.className = 'ollama-run-status stopped';
+                    btn.textContent = '서버 실행';
+                    btn.className = 'btn btn-ollama-start';
+                    btn.style.display = 'inline-block';
+                    btn.disabled = false;
+                    ollamaRunning = false;
+                });
+        }
+
+        function toggleOllamaServer() {
+            const btn = document.getElementById('btn-ollama-toggle');
+            const text = document.getElementById('ollama-run-text');
+            const icon = document.getElementById('ollama-run-icon');
+            const box = document.getElementById('ollama-run-status');
+
+            btn.disabled = true;
+
+            const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+            const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+            const headers = { 'Content-Type': 'application/json' };
+            if (csrfToken && csrfHeader) {
+                headers[csrfHeader] = csrfToken;
+            }
+
+            if (ollamaRunning) {
+                // 서버 끄기
+                icon.className = 'ollama-run-icon checking';
+                text.textContent = '서버 종료 중...';
+                box.className = 'ollama-run-status checking';
+
+                fetch('/api/admin/file-browser/ollama-stop', { method: 'POST', headers: headers })
+                    .then(response => response.json())
+                    .then(() => {
+                        setTimeout(checkOllamaStatus, 1500);
+                    })
+                    .catch(() => {
+                        setTimeout(checkOllamaStatus, 1500);
+                    });
+            } else {
+                // 서버 실행
+                icon.className = 'ollama-run-icon checking';
+                text.textContent = '서버 시작 중...';
+                box.className = 'ollama-run-status checking';
+
+                fetch('/api/admin/file-browser/ollama-start', { method: 'POST', headers: headers })
+                    .then(response => response.json())
+                    .then(() => {
+                        setTimeout(checkOllamaStatus, 2000);
+                    })
+                    .catch(() => {
+                        setTimeout(checkOllamaStatus, 2000);
+                    });
+            }
+        }
+    </script>
+</body>
+</html>

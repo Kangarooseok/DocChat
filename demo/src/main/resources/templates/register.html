@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocChat - 회원가입</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #000;
+            color: #fff;
+        }
+
+        .register-container {
+            width: 100%;
+            max-width: 400px;
+            padding: 40px;
+            background-color: #1a1a1a;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .register-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .register-header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+
+        .register-header p {
+            font-size: 14px;
+            color: #888;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .form-input {
+            width: 100%;
+            background-color: #252525;
+            border: 1px solid #333;
+            border-radius: 6px;
+            padding: 12px 14px;
+            color: #fff;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #4a90d9;
+        }
+
+        .form-input::placeholder {
+            color: #555;
+        }
+
+        .form-input.input-error {
+            border-color: #f44336;
+        }
+
+        .register-btn {
+            width: 100%;
+            background-color: #4a90d9;
+            color: #fff;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            transition: background-color 0.2s;
+            margin-top: 10px;
+        }
+
+        .register-btn:hover {
+            background-color: #5a9fe9;
+        }
+
+        .field-error {
+            color: #f44336;
+            font-size: 12px;
+            margin-top: 6px;
+            display: block;
+        }
+
+        .login-link {
+            text-align: center;
+            margin-top: 24px;
+        }
+
+        .login-link a {
+            color: #4a90d9;
+            text-decoration: none;
+            font-size: 13px;
+            transition: color 0.2s;
+        }
+
+        .login-link a:hover {
+            color: #5a9fe9;
+        }
+    </style>
+</head>
+<body>
+    <div class="register-container">
+        <div class="register-header">
+            <h1>DocChat</h1>
+            <p>회원가입</p>
+        </div>
+
+        <div style="background-color: #1a2a3a; border: 1px solid #2d4a6a; border-radius: 6px; padding: 12px 14px; margin-bottom: 24px; font-size: 13px; color: #64b5f6; line-height: 1.6;">
+            <strong>&#9993; 이메일 인증 안내</strong><br>
+            회원가입 후 입력하신 이메일로 인증 링크가 발송됩니다.<br>
+            이메일 인증을 완료해야 로그인할 수 있습니다.
+        </div>
+
+        <form th:action="@{/register}" th:object="${registerDto}" method="post">
+            <!-- 아이디 -->
+            <div class="form-group">
+                <label for="username" class="form-label">아이디</label>
+                <input type="text" id="username" th:field="*{username}"
+                       th:classappend="${#fields.hasErrors('username')} ? 'input-error' : ''"
+                       class="form-input" placeholder="영문, 숫자 3~20자" required autofocus />
+                <span th:if="${#fields.hasErrors('username')}" class="field-error"
+                      th:errors="*{username}"></span>
+            </div>
+
+            <!-- 비밀번호 -->
+            <div class="form-group">
+                <label for="password" class="form-label">비밀번호</label>
+                <input type="password" id="password" th:field="*{password}"
+                       th:classappend="${#fields.hasErrors('password')} ? 'input-error' : ''"
+                       class="form-input" placeholder="4자 이상" required />
+                <span th:if="${#fields.hasErrors('password')}" class="field-error"
+                      th:errors="*{password}"></span>
+            </div>
+
+            <!-- 비밀번호 확인 -->
+            <div class="form-group">
+                <label for="passwordConfirm" class="form-label">비밀번호 확인</label>
+                <input type="password" id="passwordConfirm" th:field="*{passwordConfirm}"
+                       th:classappend="${#fields.hasErrors('passwordConfirm')} ? 'input-error' : ''"
+                       class="form-input" placeholder="비밀번호를 다시 입력하세요" required />
+                <span th:if="${#fields.hasErrors('passwordConfirm')}" class="field-error"
+                      th:errors="*{passwordConfirm}"></span>
+            </div>
+
+            <!-- 이메일 -->
+            <div class="form-group">
+                <label for="email" class="form-label">이메일</label>
+                <input type="email" id="email" th:field="*{email}"
+                       th:classappend="${#fields.hasErrors('email')} ? 'input-error' : ''"
+                       class="form-input" placeholder="example@email.com" required />
+                <span th:if="${#fields.hasErrors('email')}" class="field-error"
+                      th:errors="*{email}"></span>
+            </div>
+
+            <button type="submit" class="register-btn">회원가입</button>
+        </form>
+
+        <div class="login-link">
+            <a th:href="@{/login}">이미 계정이 있으신가요? 로그인</a>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}"/>
+    <title>DocChat - Home</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <th:block th:replace="~{fragments/header :: header}"></th:block>
+
+    <!-- 세션 사이드바 오버레이 -->
+    <div id="session-sidebar-overlay" class="session-sidebar-overlay hidden" onclick="closeSessionSidebar()"></div>
+
+    <!-- 세션 사이드바 -->
+    <aside id="session-sidebar" class="session-sidebar">
+        <div class="session-sidebar-header">
+            <button class="btn-new-chat" onclick="createNewSession()">
+                <span class="new-chat-icon">+</span>
+                <span>새 대화</span>
+            </button>
+        </div>
+        <div class="session-search-box">
+            <input type="text" id="session-search-input" class="session-search-input"
+                   placeholder="대화 검색..." oninput="handleSessionSearch(this.value)">
+        </div>
+        <div class="session-list" id="session-list">
+            <div class="session-loading">불러오는 중...</div>
+        </div>
+    </aside>
+
+    <main class="main-container">
+        <div class="panel-wrapper">
+            <!-- 1번창: 문서 패널 -->
+            <div id="panel-document" class="panel panel-left">
+                <div class="panel-header">
+                    <span class="panel-title">문서</span>
+                    <button class="toggle-btn hide-btn" onclick="togglePanel('document', 'hide')">
+                        <span>&lt;</span>
+                    </button>
+                </div>
+                <div class="panel-content">
+                    <!-- 파일 선택 영역 -->
+                    <div class="file-upload-section">
+                        <label for="file-input" class="file-upload-label">
+                            <span class="file-upload-icon">+</span>
+                            <span class="file-upload-text">파일선택</span>
+                        </label>
+                        <input type="file" id="file-input" class="file-input-hidden" multiple accept=".pdf,.doc,.docx,.txt,.hwp" />
+                    </div>
+
+                    <!-- 문서 목록 영역 -->
+                    <div class="document-list-container">
+                        <!-- 목록 헤더 -->
+                        <div class="document-list-header">
+                            <span class="header-filename">파일명</span>
+                            <div class="header-actions">
+                                <button class="icon-btn" title="설정" onclick="openUploadSettingsModal()">
+                                    <span class="icon-gear">⚙</span>
+                                </button>
+                                <button class="icon-btn" title="삭제" onclick="deleteSelectedDocuments()">
+                                    <span class="icon-delete">🗑</span>
+                                </button>
+                                <button class="icon-btn" title="새로고침" onclick="reloadDocuments()">
+                                    <span class="icon-reload">↻</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 목록 본문 -->
+                        <div class="document-list-body" id="document-list-body">
+                            <!-- 서버에서 동적으로 로드 -->
+                        </div>
+
+                        <!-- 페이지네이션 -->
+                        <div class="document-pagination">
+                            <button class="page-btn" disabled>&lt;</button>
+                            <span class="page-info">1 / 1</span>
+                            <button class="page-btn" disabled>&gt;</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 1번창 숨겨졌을 때 보이기 버튼 -->
+            <div id="panel-document-show" class="panel-show-btn left hidden">
+                <button class="toggle-btn show-btn" onclick="togglePanel('document', 'show')">
+                    <span>&gt;</span>
+                </button>
+            </div>
+
+            <!-- 2번창: 채팅 패널 -->
+            <div id="panel-chat" class="panel panel-center">
+                <div class="panel-header">
+                    <span class="current-model-badge" id="current-model-badge" title="현재 사용 중인 모델">모델 미설정</span>
+                    <span class="panel-title">채팅</span>
+                </div>
+                <div class="panel-content">
+                    <div class="chat-messages" id="chat-messages">
+                        <!-- 채팅 메시지가 여기에 표시됩니다 -->
+                        <div class="welcome-message">
+                            <p>안녕하세요! 무엇을 도와드릴까요?</p>
+                        </div>
+                    </div>
+                    <div class="chat-input-container">
+                        <textarea id="chat-input" class="chat-input" placeholder="메시지를 입력하세요..." rows="3"></textarea>
+                        <button class="send-btn" onclick="sendMessage()">전송</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3번창 숨겨졌을 때 보이기 버튼 -->
+            <div id="panel-reference-show" class="panel-show-btn right hidden">
+                <button class="toggle-btn show-btn" onclick="togglePanel('reference', 'show')">
+                    <span>&lt;</span>
+                </button>
+            </div>
+
+            <!-- 3번창: 근거 패널 -->
+            <div id="panel-reference" class="panel panel-right">
+                <div class="panel-header">
+                    <button class="toggle-btn hide-btn" onclick="togglePanel('reference', 'hide')">
+                        <span>&gt;</span>
+                    </button>
+                    <span class="panel-title">근거</span>
+                </div>
+                <div class="panel-content">
+                    <div class="reference-list">
+                        <!-- 근거 목록이 여기에 표시됩니다 -->
+                        <p class="placeholder-text">참조된 문서가 여기에 표시됩니다</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 업로드 설정 모달 -->
+    <div id="upload-settings-modal" class="modal hidden">
+        <div class="modal-overlay" onclick="closeUploadSettingsModal()"></div>
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 class="modal-title">문서 업로드 설정</h3>
+                <button class="modal-close-btn" onclick="closeUploadSettingsModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- LLM 선택 -->
+                <div class="form-group">
+                    <label for="llm-select" class="form-label">LLM 모델 선택</label>
+                    <select id="llm-select" class="form-select">
+                        <option value="">LLM을 선택하세요</option>
+                        <!-- 서버에서 LLMList 로드 -->
+                    </select>
+                </div>
+
+                <!-- 텍스트 추출 가이드라인 프롬프트 -->
+                <div class="form-group">
+                    <label for="prompt-text" class="form-label">텍스트 추출 가이드라인</label>
+                    <textarea id="prompt-text" class="form-textarea" rows="5"
+                        placeholder="문서에서 텍스트를 추출할 때 적용할 가이드라인을 입력하세요..."></textarea>
+                </div>
+
+                <!-- 청크 글자수 -->
+                <div class="form-group">
+                    <label for="chunk-size" class="form-label">청크 글자수</label>
+                    <input type="number" id="chunk-size" class="form-input"
+                        placeholder="예: 1000" min="100" max="10000" value="1000" />
+                </div>
+
+                <!-- 청크 겹침 글자수 -->
+                <div class="form-group">
+                    <label for="chunk-overlap" class="form-label">청크 겹침 글자수</label>
+                    <input type="number" id="chunk-overlap" class="form-input"
+                        placeholder="예: 200" min="0" max="1000" value="200" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="saveUploadSettings()">설정 저장</button>
+            </div>
+        </div>
+    </div>
+
+    <th:block th:replace="~{fragments/footer :: footer}"></th:block>
+
+    <script th:src="@{/js/app.js}"></script>
+</body>
+</html>

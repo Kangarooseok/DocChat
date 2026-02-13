@@ -1,0 +1,598 @@
+/* Admin Page Styles */
+
+.admin-container {
+    flex: 1;
+    padding: 20px 30px;
+    overflow-y: auto;
+}
+
+.admin-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #333;
+}
+
+.admin-title {
+    font-size: 24px;
+    font-weight: 600;
+    color: #fff;
+    margin: 0;
+}
+
+.admin-content {
+    background-color: #1a1a1a;
+    border-radius: 8px;
+    padding: 20px;
+}
+
+/* Admin Table */
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 12px 15px;
+    text-align: left;
+    border-bottom: 1px solid #333;
+}
+
+.admin-table th {
+    background-color: #252525;
+    color: #888;
+    font-weight: 600;
+    font-size: 13px;
+    text-transform: uppercase;
+}
+
+.admin-table tbody tr:hover {
+    background-color: #252525;
+}
+
+.admin-table td {
+    color: #ccc;
+}
+
+.admin-table.hidden {
+    display: none;
+}
+
+/* Badges */
+.badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.badge-external {
+    background-color: #2d4a3e;
+    color: #4caf50;
+}
+
+.badge-local {
+    background-color: #4a3d2d;
+    color: #ff9800;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.status-badge.active {
+    background-color: #1b3a1b;
+    color: #4caf50;
+}
+
+.status-badge.inactive {
+    background-color: #3a1b1b;
+    color: #f44336;
+}
+
+/* Action Buttons */
+.action-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-icon {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 5px 8px;
+    border-radius: 4px;
+    font-size: 16px;
+    transition: all 0.2s;
+}
+
+.btn-icon:hover {
+    background-color: #333;
+}
+
+.btn-edit:hover {
+    background-color: #2d4a3e;
+}
+
+.btn-delete:hover {
+    background-color: #4a2d2d;
+}
+
+/* Empty Message */
+.empty-message {
+    text-align: center;
+    padding: 60px 20px;
+    color: #666;
+    font-size: 16px;
+}
+
+.empty-message.hidden {
+    display: none;
+}
+
+/* Modal Small */
+.modal-small {
+    max-width: 400px;
+}
+
+.delete-model-name {
+    color: #f44336;
+    font-weight: 600;
+    margin-top: 10px;
+}
+
+/* Danger Button */
+.btn-danger {
+    background-color: #d32f2f;
+    color: #fff;
+}
+
+.btn-danger:hover {
+    background-color: #e53935;
+}
+
+/* Form Hint */
+.form-hint {
+    display: block;
+    margin-top: 5px;
+    font-size: 12px;
+    color: #666;
+}
+
+/* Checkbox Label */
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    color: #ccc;
+}
+
+.checkbox-label input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #4a90d9;
+    cursor: pointer;
+}
+
+/* Model Path Cell */
+.model-path-cell {
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* File Path Input Group */
+.file-path-input-group {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.file-path-input-group .form-input {
+    flex: 1;
+}
+
+.btn-browse {
+    background-color: #4a4a4a;
+    color: #fff;
+    border: 1px solid #555;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    white-space: nowrap;
+    transition: all 0.2s;
+}
+
+.btn-browse:hover {
+    background-color: #5a5a5a;
+    border-color: #4a90d9;
+}
+
+.btn-sm {
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+/* Modal Large */
+.modal-large {
+    max-width: 700px;
+    max-height: 80vh;
+}
+
+.modal-large .modal-body {
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+/* File Browser */
+.file-browser-nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #333;
+}
+
+.file-browser-path {
+    flex: 1;
+    font-size: 13px;
+    color: #aaa;
+    font-family: monospace;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background-color: #1a1a1a;
+    padding: 6px 12px;
+    border-radius: 4px;
+    border: 1px solid #333;
+}
+
+.file-browser-list {
+    max-height: 400px;
+    overflow-y: auto;
+    border: 1px solid #333;
+    border-radius: 6px;
+    background-color: #1a1a1a;
+}
+
+.file-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 14px;
+    border-bottom: 1px solid #2a2a2a;
+    cursor: pointer;
+    transition: background-color 0.15s;
+    gap: 10px;
+}
+
+.file-item:last-child {
+    border-bottom: none;
+}
+
+.file-item:hover {
+    background-color: #252525;
+}
+
+.file-item.selected {
+    background-color: #1a3a5c;
+    border-color: #4a90d9;
+}
+
+.file-item-dir {
+    cursor: pointer;
+}
+
+.file-item-dir:hover {
+    background-color: #2d3a2d;
+}
+
+.file-icon {
+    font-size: 18px;
+    width: 28px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.file-name {
+    flex: 1;
+    font-size: 14px;
+    color: #ddd;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file-item-dir .file-name {
+    color: #ff9800;
+    font-weight: 500;
+}
+
+.file-item-model .file-name {
+    color: #4caf50;
+}
+
+.file-size {
+    font-size: 12px;
+    color: #888;
+    flex-shrink: 0;
+    min-width: 70px;
+    text-align: right;
+}
+
+.file-browser-loading,
+.file-browser-empty,
+.file-browser-error {
+    text-align: center;
+    padding: 40px 20px;
+    color: #666;
+    font-size: 14px;
+}
+
+.file-browser-error {
+    color: #f44336;
+}
+
+.file-browser-selected {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    background-color: #1a3a5c;
+    border: 1px solid #4a90d9;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.selected-label {
+    color: #888;
+    flex-shrink: 0;
+}
+
+.selected-path {
+    color: #4caf50;
+    font-weight: 600;
+}
+
+.selected-size {
+    color: #888;
+    font-size: 12px;
+}
+
+/* Ollama 실행 상태 표시 */
+.ollama-run-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid;
+}
+
+.ollama-run-status.checking {
+    background-color: #2a2a1a;
+    border-color: #4a4a2d;
+    color: #ccc;
+}
+
+.ollama-run-status.running {
+    background-color: #1a2e1a;
+    border-color: #2d6a2d;
+    color: #4caf50;
+}
+
+.ollama-run-status.stopped {
+    background-color: #2e1a1a;
+    border-color: #6a2d2d;
+    color: #f44336;
+}
+
+.ollama-run-icon {
+    font-size: 14px;
+    line-height: 1;
+}
+
+.ollama-run-icon.checking {
+    color: #ff9800;
+    animation: blink-status 1s infinite;
+}
+
+.ollama-run-icon.running {
+    color: #4caf50;
+}
+
+.ollama-run-icon.stopped {
+    color: #f44336;
+}
+
+@keyframes blink-status {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
+}
+
+/* Ollama 서버 실행/종료 버튼 */
+.btn-ollama-start {
+    margin-left: auto;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    background-color: #2d6a2d;
+    color: #fff;
+    transition: all 0.2s;
+}
+
+.btn-ollama-start:hover {
+    background-color: #3a8a3a;
+}
+
+.btn-ollama-stop {
+    margin-left: auto;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    background-color: #6a2d2d;
+    color: #fff;
+    transition: all 0.2s;
+}
+
+.btn-ollama-stop:hover {
+    background-color: #8a3a3a;
+}
+
+.btn-ollama-start:disabled,
+.btn-ollama-stop:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Local Info Box (Ollama 설치 안내) */
+.local-info-box {
+    background-color: #1a2a3a;
+    border: 1px solid #2d4a6a;
+    border-radius: 8px;
+    padding: 14px 16px;
+    color: #b0c4de;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.local-info-box strong {
+    color: #4a90d9;
+}
+
+.local-info-box code {
+    background-color: #0d1a2a;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 12px;
+    color: #7ec8e3;
+    font-family: 'SF Mono', 'Menlo', monospace;
+}
+
+.local-info-box a {
+    color: #4a90d9;
+    text-decoration: none;
+}
+
+.local-info-box a:hover {
+    text-decoration: underline;
+}
+
+/* Ollama Status Badge */
+.ollama-status {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.ollama-status.registered {
+    background-color: #1b3a1b;
+    color: #4caf50;
+}
+
+.ollama-status.unregistered {
+    background-color: #3a3a1b;
+    color: #ff9800;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+    .admin-table {
+        display: block;
+        overflow-x: auto;
+    }
+}
+
+@media (max-width: 768px) {
+    .admin-container {
+        padding: 15px;
+    }
+
+    .admin-header {
+        flex-direction: column;
+        gap: 15px;
+        align-items: flex-start;
+    }
+
+    .admin-table th,
+    .admin-table td {
+        padding: 10px;
+        font-size: 13px;
+    }
+}
+
+/* Save Loading Overlay */
+.save-loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    z-index: 100;
+}
+
+.save-loading-overlay.hidden {
+    display: none;
+}
+
+.save-loading-content {
+    text-align: center;
+    padding: 30px;
+}
+
+.save-loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid #333;
+    border-top: 4px solid #5a9fe9;
+    border-radius: 50%;
+    animation: save-spin 1s linear infinite;
+    margin: 0 auto 16px;
+}
+
+@keyframes save-spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.save-loading-text {
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0 0 8px 0;
+}
+
+.save-loading-sub {
+    color: #999;
+    font-size: 13px;
+    margin: 0;
+    max-width: 300px;
+}

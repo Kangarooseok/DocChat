@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocChat - 아이디 찾기</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #000;
+            color: #fff;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            padding: 40px;
+            background-color: #1a1a1a;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            color: #888;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .form-input {
+            width: 100%;
+            background-color: #252525;
+            border: 1px solid #333;
+            border-radius: 6px;
+            padding: 12px 14px;
+            color: #fff;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #4a90d9;
+        }
+
+        .form-input::placeholder {
+            color: #555;
+        }
+
+        .submit-btn {
+            width: 100%;
+            background-color: #4a90d9;
+            color: #fff;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            transition: background-color 0.2s;
+            margin-top: 10px;
+        }
+
+        .submit-btn:hover {
+            background-color: #5a9fe9;
+        }
+
+        .result-box {
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .result-box.sent {
+            background-color: #1a2a3a;
+            border: 1px solid #2d4a6a;
+        }
+
+        .result-box.found {
+            background-color: #1a3a1a;
+            border: 1px solid #2d6a2d;
+        }
+
+        .result-box.error {
+            background-color: #3a1b1b;
+            border: 1px solid #6a2d2d;
+        }
+
+        .result-icon {
+            font-size: 40px;
+            margin-bottom: 12px;
+        }
+
+        .result-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .result-desc {
+            font-size: 13px;
+            color: #aaa;
+            line-height: 1.6;
+        }
+
+        .username-display {
+            display: inline-block;
+            background-color: #252525;
+            border: 1px solid #4a90d9;
+            border-radius: 6px;
+            padding: 10px 24px;
+            margin-top: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #4a90d9;
+            letter-spacing: 1px;
+        }
+
+        .link-btn {
+            display: inline-block;
+            margin-top: 16px;
+            background-color: #4a90d9;
+            color: #fff;
+            text-decoration: none;
+            padding: 10px 24px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+
+        .link-btn:hover {
+            background-color: #5a9fe9;
+        }
+
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 24px;
+            color: #888;
+            text-decoration: none;
+            font-size: 13px;
+        }
+
+        .back-link:hover {
+            color: #4a90d9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>DocChat</h1>
+            <p>아이디 찾기</p>
+        </div>
+
+        <!-- 메일 발송 완료 -->
+        <div th:if="${status == 'sent'}" class="result-box sent">
+            <div class="result-icon">&#9993;</div>
+            <div class="result-title" style="color: #64b5f6;">인증 메일이 발송되었습니다</div>
+            <div class="result-desc">
+                입력하신 이메일로 인증 링크를 발송했습니다.<br>
+                이메일을 확인하여 아이디를 조회해주세요.
+            </div>
+            <a th:href="@{/login}" class="link-btn">로그인 페이지로</a>
+        </div>
+
+        <!-- 아이디 찾기 성공 -->
+        <div th:if="${status == 'found'}" class="result-box found">
+            <div class="result-icon">&#10004;</div>
+            <div class="result-title" style="color: #4caf50;">아이디 찾기 완료</div>
+            <div class="result-desc">회원님의 아이디는 다음과 같습니다.</div>
+            <div class="username-display" th:text="${foundUsername}">username</div>
+            <br>
+            <a th:href="@{/login}" class="link-btn">로그인하기</a>
+        </div>
+
+        <!-- 유효하지 않은 토큰 -->
+        <div th:if="${status == 'invalid'}" class="result-box error">
+            <div class="result-icon">&#10060;</div>
+            <div class="result-title" style="color: #f44336;">유효하지 않은 링크입니다</div>
+            <div class="result-desc">
+                인증 링크가 올바르지 않습니다.<br>
+                다시 아이디 찾기를 시도해주세요.
+            </div>
+            <a th:href="@{/find-username}" class="link-btn">다시 시도</a>
+        </div>
+
+        <!-- 만료된 토큰 -->
+        <div th:if="${status == 'expired'}" class="result-box error">
+            <div class="result-icon">&#9200;</div>
+            <div class="result-title" style="color: #f44336;">링크가 만료되었습니다</div>
+            <div class="result-desc">
+                인증 링크가 만료되었습니다.<br>
+                다시 아이디 찾기를 시도해주세요.
+            </div>
+            <a th:href="@{/find-username}" class="link-btn">다시 시도</a>
+        </div>
+
+        <!-- 이메일 입력 폼 (상태가 없을 때만 표시) -->
+        <form th:if="${status == null}" th:action="@{/find-username}" method="post">
+            <div class="form-group">
+                <label for="email" class="form-label">이메일</label>
+                <input type="email" id="email" name="email" class="form-input"
+                       placeholder="가입 시 사용한 이메일을 입력하세요" required autofocus />
+            </div>
+            <button type="submit" class="submit-btn">인증 메일 발송</button>
+        </form>
+
+        <a th:href="@{/login}" class="back-link">로그인 페이지로 돌아가기</a>
+    </div>
+</body>
+</html>

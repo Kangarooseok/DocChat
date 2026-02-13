@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocChat - 이메일 인증</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #000;
+            color: #fff;
+        }
+
+        .verify-container {
+            width: 100%;
+            max-width: 440px;
+            padding: 40px;
+            background-color: #1a1a1a;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        .verify-header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+
+        .verify-header p {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 30px;
+        }
+
+        .status-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .status-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .status-desc {
+            font-size: 14px;
+            color: #999;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        .success .status-title { color: #4caf50; }
+        .expired .status-title { color: #ffb74d; }
+        .invalid .status-title { color: #f44336; }
+        .resent .status-title { color: #64b5f6; }
+        .already-verified .status-title { color: #4caf50; }
+
+        .action-btn {
+            display: inline-block;
+            background-color: #4a90d9;
+            color: #fff;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            transition: background-color 0.2s;
+        }
+
+        .action-btn:hover {
+            background-color: #5a9fe9;
+        }
+
+        .resend-form {
+            margin-top: 16px;
+        }
+
+        .resend-btn {
+            background-color: #333;
+            color: #ccc;
+            border: 1px solid #444;
+            padding: 10px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        .resend-btn:hover {
+            background-color: #3a3a3a;
+            border-color: #4a90d9;
+        }
+    </style>
+</head>
+<body>
+    <div class="verify-container">
+        <div class="verify-header">
+            <h1>DocChat</h1>
+            <p>이메일 인증</p>
+        </div>
+
+        <!-- 인증 성공 -->
+        <div th:if="${status == 'success'}" class="success">
+            <div class="status-icon">&#10004;</div>
+            <div class="status-title">이메일 인증이 완료되었습니다!</div>
+            <div class="status-desc">
+                이제 DocChat에 로그인할 수 있습니다.
+            </div>
+            <a th:href="@{/login}" class="action-btn">로그인하기</a>
+        </div>
+
+        <!-- 토큰 만료 -->
+        <div th:if="${status == 'expired'}" class="expired">
+            <div class="status-icon">&#9203;</div>
+            <div class="status-title">인증 링크가 만료되었습니다</div>
+            <div class="status-desc">
+                인증 링크의 유효기간이 지났습니다.<br>
+                아래 버튼을 클릭하여 인증 메일을 다시 받으세요.
+            </div>
+            <form th:action="@{/resend-verification}" method="post" class="resend-form">
+                <input type="hidden" name="email" th:value="${email}" />
+                <button type="submit" class="action-btn">인증 메일 재발송</button>
+            </form>
+        </div>
+
+        <!-- 유효하지 않은 토큰 -->
+        <div th:if="${status == 'invalid'}" class="invalid">
+            <div class="status-icon">&#10060;</div>
+            <div class="status-title">유효하지 않은 인증 링크입니다</div>
+            <div class="status-desc">
+                잘못된 인증 링크이거나 이미 사용된 링크입니다.<br>
+                다시 회원가입하거나 로그인 페이지로 이동해주세요.
+            </div>
+            <a th:href="@{/login}" class="action-btn">로그인 페이지로</a>
+        </div>
+
+        <!-- 재발송 완료 -->
+        <div th:if="${status == 'resent'}" class="resent">
+            <div class="status-icon">&#9993;</div>
+            <div class="status-title">인증 메일이 재발송되었습니다</div>
+            <div class="status-desc">
+                이메일 수신함을 확인해주세요.<br>
+                메일이 보이지 않으면 스팸함도 확인해주세요.
+            </div>
+            <a th:href="@{/login}" class="action-btn">로그인 페이지로</a>
+        </div>
+
+        <!-- 이미 인증됨 -->
+        <div th:if="${status == 'already_verified'}" class="already-verified">
+            <div class="status-icon">&#10004;</div>
+            <div class="status-title">이미 인증된 계정입니다</div>
+            <div class="status-desc">
+                이 이메일은 이미 인증이 완료되었습니다.<br>
+                바로 로그인하실 수 있습니다.
+            </div>
+            <a th:href="@{/login}" class="action-btn">로그인하기</a>
+        </div>
+    </div>
+</body>
+</html>

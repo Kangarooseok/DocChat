@@ -1,0 +1,25 @@
+# GGUF model files
+*.gguf
+
+# Gradle build
+demo/build/
+demo/.gradle/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Media uploads
+demo/media/
+
+# Environment files
+.env
+
+# Logs
+*.log
