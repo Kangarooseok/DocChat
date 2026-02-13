@@ -21,5 +21,8 @@ demo/media/
 # Environment files
 .env
 
+# K8s secrets (contains passwords)
+demo/k8s/secret.yaml
+
 # Logs
 *.log
