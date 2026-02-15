@@ -6,11 +6,14 @@ import com.docchat.demo.repository.DocumentChunkRepository;
 import com.docchat.demo.repository.DocumentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationContext;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.IOException;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+
 import java.nio.file.Path;
 import java.util.List;
 
@@ -27,9 +30,29 @@ public class DocumentRagPipelineService {
     private final DocumentRepository documentRepository;
     private final DocumentProcessingService processingService;
     private final EmbeddingService embeddingService;
+    private final ApplicationContext applicationContext;
 
     private static final int DEFAULT_CHUNK_SIZE = 1000;
     private static final int DEFAULT_CHUNK_OVERLAP = 200;
+
+    /**
+     * 서버 시작 시 처리가 중단된 문서(chunk가 0개인 문서)를 자동으로 재처리
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void retryFailedDocuments() {
+        List<Document> failedDocs = documentRepository.findDocumentsWithNoChunks();
+        if (failedDocs.isEmpty()) {
+            log.info("재처리할 문서 없음");
+            return;
+        }
+        log.info("처리 중단된 문서 {}건 발견, 재처리 시작", failedDocs.size());
+        // 프록시를 통해 호출해야 @Async가 동작함
+        DocumentRagPipelineService proxy = applicationContext.getBean(DocumentRagPipelineService.class);
+        for (Document doc : failedDocs) {
+            log.info("재처리 요청: documentId={}, file={}", doc.getId(), doc.getFile());
+            proxy.processDocumentForRagAsync(doc.getId(), doc.getFile());
+        }
+    }
 
     /**
      * 비동기 RAG 전처리: 텍스트 추출 → 청킹 → 임베딩 → 저장
@@ -41,6 +64,12 @@ public class DocumentRagPipelineService {
         log.info("RAG 전처리 시작 (비동기): documentId={}", documentId);
 
         try {
+            // 문서가 이미 삭제되었는지 확인
+            if (!documentRepository.existsById(documentId)) {
+                log.info("문서가 이미 삭제됨, 전처리 스킵: documentId={}", documentId);
+                return;
+            }
+
             Document document = documentRepository.findById(documentId)
                     .orElseThrow(() -> new IllegalArgumentException("문서를 찾을 수 없습니다: " + documentId));
 
@@ -65,6 +94,12 @@ public class DocumentRagPipelineService {
 
             // ③ 각 청크별 임베딩 생성 + DB 저장 + InMemoryStore 추가
             for (int i = 0; i < chunks.size(); i++) {
+                // 처리 도중 문서가 삭제되었는지 확인
+                if (!documentRepository.existsById(documentId)) {
+                    log.info("처리 도중 문서 삭제 감지, 전처리 중단: documentId={}", documentId);
+                    return;
+                }
+
                 String chunkContent = chunks.get(i);
 
                 // 임베딩 생성

@@ -619,8 +619,9 @@ function reloadDocuments() {
                     <span class="document-filename" title="${escapeHtml(doc.fileName)}">${escapeHtml(doc.fileName)}</span>
                     ${isProcessing
                         ? '<span class="processing-label">처리 중...</span>'
-                        : `<input type="checkbox" class="document-checkbox" data-id="${doc.id}" />`
+                        : ''
                     }
+                    <input type="checkbox" class="document-checkbox" data-id="${doc.id}" />
                 `;
                 listBody.appendChild(item);
             });
